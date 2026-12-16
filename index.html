@@ -67,6 +67,30 @@
   }
   .icerik { max-width: 760px; margin: 0 auto; padding: 28px 18px; line-height: 1.7; font-size: 17px; }
   .icerik h2 { color: #0b3d91; }
+  .cark-kapsayici { max-width: 680px; margin: 0 auto; padding: 24px 16px 40px; text-align: center; }
+  .cark-blok {
+    background: #fff; border-radius: 16px; padding: 22px 16px 26px;
+    box-shadow: 0 4px 16px rgba(11,61,145,0.08); margin-bottom: 24px;
+  }
+  .cark-blok h2 { margin: 0 0 14px; color: #0b3d91; font-size: 21px; }
+  .cark-sahne { position: relative; width: min(340px, 82vw); height: min(340px, 82vw); margin: 0 auto 16px; }
+  .cark-ibresi {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; z-index: 5;
+    border-left: 13px solid transparent; border-right: 13px solid transparent;
+    border-top: 26px solid #ef476f; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+  }
+  .cark-sahne canvas { width: 100%; height: 100%; display: block; border-radius: 50%; }
+  .cark-dugme {
+    background: #0b3d91; color: #fff; border: none; border-radius: 10px;
+    padding: 12px 26px; font-size: 16px; font-weight: bold; cursor: pointer;
+  }
+  .cark-dugme:disabled { opacity: 0.55; cursor: not-allowed; }
+  .cark-sonuc {
+    margin-top: 14px; min-height: 36px; font-size: 20px; font-weight: bold;
+    color: #0b3d91; background: #eef3fb; border-radius: 10px; padding: 8px 14px;
+    display: inline-block;
+  }
   .alt {
     padding: 16px 14px calc(env(safe-area-inset-bottom, 0px) + 28px);
     font-size: 12px; line-height: 1.6; color: #333; text-align: right;
@@ -88,6 +112,7 @@
 <nav class="yan" id="yan">
   <button class="aktif" data-sayfa="harita">Harita</button>
   <button data-sayfa="amac">Kuruluş Amacımız</button>
+  <button data-sayfa="cark">Çark</button>
 </nav>
 
 <main>
@@ -123,16 +148,40 @@
       <p>Sevgi ve saygılarımızla,<br><b>Nabız Anket</b></p>
     </div>
   </section>
+
+  <section class="sayfa" id="sayfa-cark">
+    <div class="cark-kapsayici">
+      <div class="cark-blok">
+        <h2>İl Çarkı (81 İl)</h2>
+        <div class="cark-sahne">
+          <div class="cark-ibresi"></div>
+          <canvas id="ilCarkCanvas" width="680" height="680"></canvas>
+        </div>
+        <button class="cark-dugme" id="ilCevirBtn">İl Çarkını Çevir</button><br>
+        <div class="cark-sonuc" id="ilSonuc">Henüz il seçilmedi</div>
+      </div>
+
+      <div class="cark-blok">
+        <h2>İlçe Çarkı</h2>
+        <div class="cark-sahne">
+          <div class="cark-ibresi"></div>
+          <canvas id="ilceCarkCanvas" width="680" height="680"></canvas>
+        </div>
+        <button class="cark-dugme" id="ilceCevirBtn" disabled>İlçe Çarkını Çevir</button><br>
+        <div class="cark-sonuc" id="ilceSonuc">Önce yukarıdan bir il seç</div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="alt">
   <b>Kaynakça</b>
   <ol>
-    <li>İl ve ilçe sınırları: ©️ OpenStreetMap katkıcıları (ODbL 1.0), Topografya açık veri (topografya/veri). Sınırlar resmî değildir.</li>
+    <li>İl ve ilçe sınırları: © OpenStreetMap katkıcıları (ODbL 1.0), Topografya açık veri (topografya/veri). Sınırlar resmî değildir.</li>
     <li>Nüfus: Kaynak: TÜİK, Adrese Dayalı Nüfus Kayıt Sistemi, 2025.</li>
   </ol>
   <b>Yasal Uyarı</b><br>
-  ©️ 2026 Nabız Anket. Tüm hakları saklıdır. Haritadaki sınırlar resmî değildir, nüfus değerleri yaklaşıktır ve bilgilendirme amaçlıdır.
+  © 2026 Nabız Anket. Tüm hakları saklıdır. Haritadaki sınırlar resmî değildir, nüfus değerleri yaklaşıktır ve bilgilendirme amaçlıdır.
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -279,6 +328,177 @@
     });
     if (seciliKod !== null) ilSec(seciliKod);
   }).catch(function (e) { console.warn(e); });
+
+  // --- ÇARK BÖLÜMÜ ---
+  var ilListesi = [];
+  var ilceListesiMap = {};
+  var seciliCarkIlKod = null;
+
+  var ilCarkCanvas = document.getElementById('ilCarkCanvas');
+  var ilceCarkCanvas = document.getElementById('ilceCarkCanvas');
+  var ilCevirBtn = document.getElementById('ilCevirBtn');
+  var ilceCevirBtn = document.getElementById('ilceCevirBtn');
+  var ilSonuc = document.getElementById('ilSonuc');
+  var ilceSonuc = document.getElementById('ilceSonuc');
+
+  var carkRenkler = ['#0b3d91', '#1d6fd8', '#2a9d8f', '#e9c46a', '#f4a261', '#e76f51', '#457b9d', '#3a86ff'];
+
+  function carkCiz(canvas, etiketler, aci) {
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width;
+    var r = w / 2;
+    ctx.clearRect(0, 0, w, w);
+
+    if (!etiketler || etiketler.length === 0) {
+      ctx.beginPath();
+      ctx.arc(r, r, r - 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#dbeafe';
+      ctx.fill();
+      ctx.fillStyle = '#0b3d91';
+      ctx.font = 'bold 26px Helvetica, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('İl bekleniyor...', r, r);
+      return;
+    }
+
+    var dilimAci = (Math.PI * 2) / etiketler.length;
+    for (var i = 0; i < etiketler.length; i++) {
+      var baslangic = aci + i * dilimAci;
+      var bitis = baslangic + dilimAci;
+
+      ctx.beginPath();
+      ctx.moveTo(r, r);
+      ctx.arc(r, r, r - 6, baslangic, bitis);
+      ctx.closePath();
+      ctx.fillStyle = carkRenkler[i % carkRenkler.length];
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = etiketler.length > 35 ? 1.2 : 2.5;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(r, r);
+      ctx.rotate(baslangic + dilimAci / 2);
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = etiketler.length > 35 ? 'bold 14px Helvetica, Arial, sans-serif' : 'bold 20px Helvetica, Arial, sans-serif';
+      var metin = etiketler[i].ad;
+      if (etiketler.length > 40 && metin.length > 10) metin = metin.slice(0, 9) + '…';
+      ctx.fillText(metin, r - 18, 0);
+      ctx.restore();
+    }
+
+    ctx.beginPath();
+    ctx.arc(r, r, 24, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#0b3d91';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+
+  function ibredekiElemaniBul(etiketler, aci) {
+    var ibreAcisi = (Math.PI * 1.5 - aci) % (Math.PI * 2);
+    if (ibreAcisi < 0) ibreAcisi += Math.PI * 2;
+    var dilimAci = (Math.PI * 2) / etiketler.length;
+    var index = Math.floor(ibreAcisi / dilimAci) % etiketler.length;
+    return etiketler[index];
+  }
+
+  function carkiDondur(canvas, etiketler, sureMs, buton, onTamam) {
+    if (!etiketler || etiketler.length === 0) return;
+    buton.disabled = true;
+
+    var baslangicAci = Math.random() * Math.PI * 2;
+    var ekstraTur = 7 + Math.random() * 4;
+    var toplamDonus = ekstraTur * Math.PI * 2 + Math.random() * Math.PI * 2;
+    var baslangicZamani = null;
+
+    function adim(zaman) {
+      if (!baslangicZamani) baslangicZamani = zaman;
+      var gecen = zaman - baslangicZamani;
+      var t = Math.min(gecen / sureMs, 1);
+      var kolaylasma = 1 - Math.pow(1 - t, 4);
+      var guncelAci = baslangicAci + toplamDonus * kolaylasma;
+
+      carkCiz(canvas, etiketler, guncelAci);
+
+      if (t < 1) {
+        requestAnimationFrame(adim);
+      } else {
+        var secilen = ibredekiElemaniBul(etiketler, guncelAci);
+        buton.disabled = false;
+        onTamam(secilen);
+      }
+    }
+
+    requestAnimationFrame(adim);
+  }
+
+  function carkVerileriniHazirla() {
+    ilListesi = Object.keys(ilBilgi)
+      .map(function (k) { return { kod: parseInt(k, 10), ad: ilBilgi[k] }; })
+      .sort(function (a, b) { return a.kod - b.kod; });
+
+    carkCiz(ilCarkCanvas, ilListesi, 0);
+    carkCiz(ilceCarkCanvas, [], 0);
+  }
+
+  Promise.all([
+    getir('sinirlar/il-sade.topo.json'),
+    getir('sinirlar/ilce-sade.topo.json')
+  ]).then(function (sonuclar) {
+    cevir(sonuclar[0]).features.forEach(function (f) {
+      var kod = parseInt(f.properties.il_kodu, 10);
+      ilBilgi[kod] = f.properties.il_adi;
+    });
+
+    cevir(sonuclar[1]).features.forEach(function (f) {
+      var kod = parseInt(f.properties.il_kodu, 10);
+      var ilceAdi = f.properties.ilce_adi;
+      if (!ilceAdi) return;
+      ilceListesiMap[kod] = ilceListesiMap[kod] || [];
+      if (ilceListesiMap[kod].some(function (x) { return x.ad === ilceAdi; })) return;
+      ilceListesiMap[kod].push({ kod: kod, ad: ilceAdi });
+    });
+
+    Object.keys(ilceListesiMap).forEach(function (k) {
+      ilceListesiMap[k].sort(function (a, b) { return a.ad.localeCompare(b.ad, 'tr'); });
+    });
+
+    carkVerileriniHazirla();
+  }).catch(function (e) { console.warn(e); });
+
+  ilCevirBtn.addEventListener('click', function () {
+    if (ilListesi.length === 0) return;
+    ilceCevirBtn.disabled = true;
+    ilSonuc.textContent = 'İl seçiliyor...';
+    carkiDondur(ilCarkCanvas, ilListesi, 5000, ilCevirBtn, function (secilenIl) {
+      seciliCarkIlKod = secilenIl.kod;
+      ilSonuc.textContent = 'Seçilen İl: ' + secilenIl.ad;
+
+      var ilceler = ilceListesiMap[secilenIl.kod] || [];
+      carkCiz(ilceCarkCanvas, ilceler, 0);
+      ilceCevirBtn.disabled = ilceler.length === 0;
+      ilceSonuc.textContent = ilceler.length > 0
+        ? secilenIl.ad + ' ilçeleri yüklendi — çarkı çevir'
+        : 'Bu il için ilçe verisi bulunamadı';
+    });
+  });
+
+  ilceCevirBtn.addEventListener('click', function () {
+    if (!seciliCarkIlKod) return;
+    var ilceler = ilceListesiMap[seciliCarkIlKod] || [];
+    if (ilceler.length === 0) return;
+    ilceCevirBtn.disabled = true;
+    ilceSonuc.textContent = 'İlçe seçiliyor...';
+    carkiDondur(ilceCarkCanvas, ilceler, 5000, ilceCevirBtn, function (secilenIlce) {
+      ilceCevirBtn.disabled = false;
+      ilceSonuc.textContent = 'Seçilen İlçe: ' + secilenIlce.ad + ' (' + ilBilgi[seciliCarkIlKod] + ')';
+    });
+  });
 </script>
 </body>
 </html>
