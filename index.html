@@ -7,140 +7,198 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   * { box-sizing: border-box; }
-  html, body { margin: 0; font-family: Helvetica, Arial, sans-serif; background: #eef3fb; color: #111827; }
+  html, body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+
+  /* Üst Başlık ve Menü */
   .ust {
     position: sticky; top: 0; z-index: 3000;
     display: flex; align-items: center; justify-content: center;
-    min-height: 64px;
-    padding: calc(env(safe-area-inset-top, 0px) + 14px) 64px 14px 64px;
-    background: #0b3d91; color: #fff;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+    min-height: 62px;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 64px 12px 64px;
+    background: #0f294a; color: #fff;
+    box-shadow: 0 2px 10px rgba(15, 41, 74, 0.22);
   }
-  .ust h1 { margin: 0; font-size: clamp(20px, 5vw, 26px); line-height: 1.2; text-align: center; }
+  .ust h1 {
+    margin: 0;
+    font-size: clamp(19px, 4.5vw, 24px);
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    line-height: 1.2;
+    text-align: center;
+  }
   .menu-dugme {
     position: absolute; right: 12px;
-    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    top: calc(env(safe-area-inset-top, 0px) + 9px);
     width: 44px; height: 44px; border: none; background: transparent;
-    cursor: pointer; padding: 0;
+    cursor: pointer; padding: 0; border-radius: 8px;
   }
   .menu-dugme span {
     position: absolute; left: 50%; width: 6px; height: 6px; margin-left: -3px;
     background: #fff; border-radius: 3px;
-    transition: transform 0.5s ease, width 0.5s ease, height 0.5s ease, margin 0.5s ease, top 0.5s ease, opacity 0.3s;
+    transition: transform 0.4s ease, width 0.4s ease, height 0.4s ease, margin 0.4s ease, top 0.4s ease, opacity 0.25s;
   }
   .menu-dugme span:nth-child(1) { top: 12px; }
   .menu-dugme span:nth-child(2) { top: 19px; }
   .menu-dugme span:nth-child(3) { top: 26px; }
-  .menu-dugme.acik { transform: rotate(360deg); transition: transform 0.5s ease; }
+  .menu-dugme.acik { transform: rotate(360deg); }
   .menu-dugme.acik span:nth-child(1) { top: 19px; width: 22px; margin-left: -11px; transform: rotate(45deg); }
   .menu-dugme.acik span:nth-child(2) { opacity: 0; }
   .menu-dugme.acik span:nth-child(3) { top: 19px; width: 22px; margin-left: -11px; transform: rotate(-45deg); }
+
   .yan {
-    position: fixed; top: 0; right: 0; bottom: 0; width: min(280px, 80vw);
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(280px, 82vw);
     background: #fff; z-index: 4000;
     padding: calc(env(safe-area-inset-top, 0px) + 70px) 0 20px 0;
-    transform: translateX(100%); transition: transform 0.35s ease;
-    box-shadow: -6px 0 20px rgba(0,0,0,0.3);
+    transform: translateX(100%); transition: transform 0.3s ease;
+    box-shadow: -8px 0 24px rgba(15, 23, 42, 0.18);
   }
   .yan.acik { transform: translateX(0); }
   .yan button {
-    display: block; width: 100%; text-align: left; padding: 16px 24px;
-    font-size: 18px; border: none; background: none; cursor: pointer;
-    border-bottom: 1px solid #e3e9f4; color: #0b3d91;
+    display: block; width: 100%; text-align: left; padding: 15px 22px;
+    font-size: 16px; border: none; background: none; cursor: pointer;
+    border-bottom: 1px solid #eef2f6; color: #0f294a; font-weight: 500;
   }
-  .yan button.aktif { background: #e8f0fe; font-weight: bold; }
-  .perde { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 3500; display: none; }
+  .yan button.aktif { background: #eff6ff; color: #1d4ed8; font-weight: 700; border-left: 4px solid #1d4ed8; }
+  .perde { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 3500; display: none; }
   .perde.acik { display: block; }
   .sayfa { display: none; }
   .sayfa.aktif { display: block; }
 
+  /* Ülke Şeridi */
   .ulke-serit {
     display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch;
-    padding: 8px 12px; background: #144eb0; border-bottom: 1px solid rgba(255,255,255,0.18);
+    padding: 9px 14px; background: #163a66;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     scrollbar-width: none;
   }
   .ulke-serit::-webkit-scrollbar { display: none; }
   .ulke-btn {
-    flex: 0 0 auto; border: 1px solid rgba(255,255,255,0.35);
-    background: rgba(255,255,255,0.12); color: #fff;
-    padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
-    cursor: pointer; white-space: nowrap; transition: background 0.2s, color 0.2s;
+    flex: 0 0 auto; border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.08); color: #e2e8f0;
+    padding: 6px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: all 0.2s ease;
   }
-  .ulke-btn.aktif { background: #fff; color: #0b3d91; border-color: #fff; }
+  .ulke-btn:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+  .ulke-btn.aktif { background: #fff; color: #0f294a; border-color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
 
+  /* Harita Alanı */
   .harita-kutu {
     position: relative;
     width: 100%;
-    height: clamp(320px, 64vh, 560px);
+    height: clamp(340px, 66vh, 580px);
+    background: #dbeafe;
   }
-  #harita { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: #dbeafe; }
+  #harita { position: absolute; inset: 0; background: #dbeafe; }
   .bilgi {
     position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
-    background: rgba(0,0,0,0.82); color: #fff; padding: 9px 18px;
-    border-radius: 16px; font-size: 15px; z-index: 1000;
-    min-width: 220px; max-width: 88%; text-align: center; line-height: 1.45;
+    background: rgba(15, 23, 42, 0.88); color: #f8fafc;
+    padding: 9px 18px; border-radius: 14px; font-size: 14.5px; z-index: 1000;
+    min-width: 220px; max-width: 90%; text-align: center; line-height: 1.45;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    backdrop-filter: blur(4px);
   }
   .ilce-etiket {
-    background: #fff; border: 2px solid #111; border-radius: 6px;
-    font-weight: bold; font-size: 14px; padding: 3px 8px;
+    background: #fff; border: 1.5px solid #0f294a; border-radius: 6px;
+    font-weight: 700; font-size: 13px; color: #0f294a; padding: 2px 7px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
   }
 
+  /* Sade, Katlanabilir Ülke Profil Kartı */
   .ulke-ozet-kutu {
-    max-width: 920px; margin: 16px auto 24px; padding: 0 14px;
+    max-width: 920px; margin: 14px auto 24px; padding: 0 14px;
   }
   .ulke-ozet-kart {
-    background: #fff; border-radius: 16px; padding: 18px 20px;
-    box-shadow: 0 4px 16px rgba(11,61,145,0.08); border: 1px solid #dbe4f3;
+    background: #fff; border-radius: 14px; padding: 14px 18px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    border: 1px solid #e2e8f0;
   }
-  .ulke-ozet-baslik {
-    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
-    gap: 8px; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid #e5ecf7;
+  .ulke-ozet-ust {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
-  .ulke-ozet-baslik h2 { margin: 0; color: #0b3d91; font-size: 21px; }
+  .ulke-ozet-baslik-grup {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  }
+  .ulke-ozet-baslik-grup h2 {
+    margin: 0; color: #0f294a; font-size: 17px; font-weight: 700;
+  }
   .ulke-ozet-etiket {
-    background: #e8f0fe; color: #0b3d91; font-size: 12px; font-weight: 700;
-    padding: 4px 10px; border-radius: 999px;
+    background: #f1f5f9; color: #475569; font-size: 11.5px; font-weight: 600;
+    padding: 3px 9px; border-radius: 999px; border: 1px solid #e2e8f0;
   }
+  .kart-ac-kapa {
+    background: #f8fafc; color: #334155; border: 1px solid #cbd5e1;
+    border-radius: 8px; padding: 5px 11px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: background 0.15s ease;
+  }
+  .kart-ac-kapa:hover { background: #e2e8f0; }
+
+  .ulke-ozet-icerik {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f5f9;
+  }
+  .ulke-ozet-kart.kapali .ulke-ozet-icerik { display: none; }
+
   .ulke-ozet-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 12px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;
   }
   .ozet-hucre {
-    background: #f6f9fe; border: 1px solid #e2eaf8; border-radius: 12px; padding: 12px 14px;
+    background: #f8fafc; border: 1px solid #edf2f7; border-radius: 10px; padding: 11px 13px;
   }
-  .ozet-baslik { font-size: 12px; font-weight: 700; color: #4b5563; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.3px; }
-  .ozet-deger { font-size: 15px; font-weight: 700; color: #111827; line-height: 1.45; }
-  .ozet-not { margin-top: 12px; font-size: 12px; color: #6b7280; line-height: 1.5; }
+  .ozet-baslik {
+    font-size: 11px; font-weight: 700; color: #64748b;
+    margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .ozet-deger { font-size: 14px; font-weight: 600; color: #1e293b; line-height: 1.45; }
+  .ozet-not { margin-top: 10px; font-size: 11.5px; color: #64748b; line-height: 1.5; }
 
-  .icerik { max-width: 760px; margin: 0 auto; padding: 28px 18px; line-height: 1.7; font-size: 17px; }
-  .icerik h2 { color: #0b3d91; }
-  .cark-kapsayici { max-width: 680px; margin: 0 auto; padding: 24px 16px 40px; text-align: center; }
-  .cark-blok {
-    background: #fff; border-radius: 16px; padding: 22px 16px 26px;
-    box-shadow: 0 4px 16px rgba(11,61,145,0.08); margin-bottom: 24px;
+  /* Kurumsal Metin Sayfası */
+  .icerik {
+    max-width: 780px; margin: 20px auto; padding: 26px 22px;
+    background: #fff; border-radius: 14px; border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    line-height: 1.72; font-size: 16px; color: #1e293b;
   }
-  .cark-blok h2 { margin: 0 0 14px; color: #0b3d91; font-size: 21px; }
-  .cark-sahne { position: relative; width: min(340px, 82vw); height: min(340px, 82vw); margin: 0 auto 16px; }
+  .icerik h2 { color: #0f294a; font-size: 20px; margin-top: 24px; margin-bottom: 8px; }
+  .icerik h2:first-child { margin-top: 0; }
+
+  /* Çark Sekmesi */
+  .cark-kapsayici { max-width: 680px; margin: 0 auto; padding: 22px 16px 38px; text-align: center; }
+  .cark-blok {
+    background: #fff; border-radius: 16px; padding: 22px 18px 26px;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06); border: 1px solid #e2e8f0;
+    margin-bottom: 22px;
+  }
+  .cark-blok h2 { margin: 0 0 14px; color: #0f294a; font-size: 19px; font-weight: 700; }
+  .cark-sahne { position: relative; width: min(320px, 78vw); height: min(320px, 78vw); margin: 0 auto 16px; }
   .cark-ibresi {
     position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
     width: 0; height: 0; z-index: 5;
-    border-left: 13px solid transparent; border-right: 13px solid transparent;
-    border-top: 26px solid #ef476f; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+    border-left: 12px solid transparent; border-right: 12px solid transparent;
+    border-top: 24px solid #dc2626; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));
   }
   .cark-sahne canvas { width: 100%; height: 100%; display: block; border-radius: 50%; }
   .cark-dugme {
-    background: #0b3d91; color: #fff; border: none; border-radius: 10px;
-    padding: 12px 26px; font-size: 16px; font-weight: bold; cursor: pointer;
+    background: #0f294a; color: #fff; border: none; border-radius: 10px;
+    padding: 11px 24px; font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: background 0.2s ease;
   }
-  .cark-dugme:disabled { opacity: 0.55; cursor: not-allowed; }
+  .cark-dugme:hover:not(:disabled) { background: #1d4ed8; }
+  .cark-dugme:disabled { opacity: 0.5; cursor: not-allowed; }
   .cark-sonuc {
-    margin-top: 14px; min-height: 36px; font-size: 20px; font-weight: bold;
-    color: #0b3d91; background: #eef3fb; border-radius: 10px; padding: 8px 14px;
-    display: inline-block;
+    margin-top: 14px; min-height: 36px; font-size: 17px; font-weight: 700;
+    color: #0f294a; background: #f1f5f9; border: 1px solid #e2e8f0;
+    border-radius: 10px; padding: 8px 16px; display: inline-block;
   }
+
+  /* Alt Bilgi */
   .alt {
-    padding: 16px 14px calc(env(safe-area-inset-bottom, 0px) + 28px);
-    font-size: 12px; line-height: 1.6; color: #333; text-align: right;
-    background: #fff; border-top: 1px solid #ccd6e8;
+    padding: 18px 16px calc(env(safe-area-inset-bottom, 0px) + 28px);
+    font-size: 12px; line-height: 1.65; color: #475569; text-align: right;
+    background: #fff; border-top: 1px solid #e2e8f0;
   }
   .alt ol { margin: 6px 0 12px; padding-left: 0; list-style-position: inside; }
 </style>
@@ -226,7 +284,7 @@
   <b>Kaynakça</b>
   <ol>
     <li>Türkiye il ve ilçe sınırları: © OpenStreetMap katkıcıları (ODbL 1.0), Topografya açık veri (topografya/veri). Sınırlar resmî değildir.</li>
-    <li>Yabancı ülke il/eyalet sınırları: Açık coğrafi veri kaynakları (Natural Earth / GeoBoundaries). Sınırlar resmî değildir.</li>
+    <li>Yabancı ülke il/eyalet sınırları: geoBoundaries / açık coğrafi veri kaynakları. Sınırlar resmî değildir.</li>
     <li>Türkiye nüfusu: TÜİK, Adrese Dayalı Nüfus Kayıt Sistemi, 2025. Diğer ülke göstergeleri bilgilendirme amaçlı genel verilerdir.</li>
   </ol>
   <b>Yasal Uyarı</b><br>
@@ -251,26 +309,24 @@
   var bilgi = document.getElementById('bilgi');
   var ulkeSerit = document.getElementById('ulkeSerit');
   var ulkeOzetKutu = document.getElementById('ulkeOzetKutu');
-
-  var turkiyeSinir = L.latLngBounds([35.5, 25.5], [42.5, 45.0]);
+  var kartAcik = true;
 
   var harita = L.map('harita', {
     zoomSnap: 0.25,
     zoomControl: false,
-    minZoom: 5,
+    minZoom: 2.5,
     maxZoom: 9,
-    maxBounds: turkiyeSinir.pad(0.25),
-    maxBoundsViscosity: 1.0
+    maxBoundsViscosity: 0.9
   }).setView([39, 35], 5.5);
   L.control.zoom({ position: 'topright' }).addTo(harita);
 
-  var ilStil = { color: '#222', weight: 1.5, fillColor: '#4f9cf5', fillOpacity: 0.55 };
-  var ilSeciliStil = { color: '#000', weight: 4, fillColor: '#ff9f1c', fillOpacity: 0.15 };
-  var ilceStil = { color: '#333', weight: 1.5, fillColor: '#ffd166', fillOpacity: 0.55 };
-  var ilceVurgu = { color: '#000', weight: 4, fillColor: '#ef476f', fillOpacity: 0.85 };
+  var ilStil = { color: '#1e293b', weight: 1.4, fillColor: '#3b82f6', fillOpacity: 0.48 };
+  var ilSeciliStil = { color: '#0f172a', weight: 3.5, fillColor: '#f59e0b', fillOpacity: 0.2 };
+  var ilceStil = { color: '#334155', weight: 1.3, fillColor: '#fbbf24', fillOpacity: 0.52 };
+  var ilceVurgu = { color: '#0f172a', weight: 3.5, fillColor: '#e11d48', fillOpacity: 0.8 };
 
-  var bolgeStil = { color: '#1e293b', weight: 1.3, fillColor: '#38bdf8', fillOpacity: 0.48 };
-  var bolgeSeciliStil = { color: '#0f172a', weight: 3, fillColor: '#fb923c', fillOpacity: 0.78 };
+  var bolgeStil = { color: '#1e293b', weight: 1.2, fillColor: '#38bdf8', fillOpacity: 0.44 };
+  var bolgeSeciliStil = { color: '#0f172a', weight: 3, fillColor: '#f97316', fillOpacity: 0.75 };
 
   var nufus = {};
   var ilBilgi = {};
@@ -282,13 +338,12 @@
   var aktifUlkeKod = 'TR';
   var trKatmanGrubu = L.layerGroup().addTo(harita);
   var yabanciKatman = null;
-  var tumAdmin1Verisi = null;
+  var ulkeSinirOnbellek = {};
 
   var ulkeler = [
     {
-      kod: 'TR', ad: 'Türkiye', isoA2: 'TR', isoA3: 'TUR',
-      adm0: ['Turkey', 'Türkiye'],
-      sinir: [[35.5, 25.5], [42.5, 45.0]],
+      kod: 'TR', ad: 'Türkiye', isoA3: 'TUR',
+      sinir: [[35.6, 25.6], [42.3, 44.9]],
       minZoom: 5, maxZoom: 9,
       nufusMetin: 'TÜİK 2025 verisi yükleniyor...',
       gelismislik: 'Yüksek Orta Gelirli / Gelişmekte Olan Ekonomi',
@@ -296,9 +351,8 @@
       son20YilGelisme: 'Kişi başı gelir ve altyapı kapasitesinde belirgin artış'
     },
     {
-      kod: 'US', ad: 'ABD', isoA2: 'US', isoA3: 'USA',
-      adm0: ['United States of America', 'United States'],
-      sinir: [[24.0, -126.0], [50.0, -66.0]],
+      kod: 'US', ad: 'ABD', isoA3: 'USA',
+      sinir: [[24.5, -125.0], [49.5, -66.5]],
       minZoom: 3, maxZoom: 7,
       nufusMetin: '~336 milyon (yaklaşık)',
       gelismislik: 'Çok Yüksek Gelirli Gelişmiş Ekonomi',
@@ -306,9 +360,8 @@
       son20YilGelisme: 'Dijital ekonomi ve Ar-Ge ile yüksek gelir düzeyini korudu'
     },
     {
-      kod: 'DE', ad: 'Almanya', isoA2: 'DE', isoA3: 'DEU',
-      adm0: ['Germany'],
-      sinir: [[47.0, 5.5], [55.2, 15.2]],
+      kod: 'DE', ad: 'Almanya', isoA3: 'DEU',
+      sinir: [[47.2, 5.8], [55.1, 15.1]],
       minZoom: 5, maxZoom: 9,
       nufusMetin: '~84 milyon (yaklaşık)',
       gelismislik: 'Çok Yüksek Gelirli Gelişmiş Ekonomi',
@@ -316,9 +369,8 @@
       son20YilGelisme: 'İhracat ve sanayi altyapısıyla yüksek refah seviyesini sürdürdü'
     },
     {
-      kod: 'FR', ad: 'Fransa', isoA2: 'FR', isoA3: 'FRA',
-      adm0: ['France'],
-      sinir: [[42.0, -5.2], [51.2, 8.5]],
+      kod: 'FR', ad: 'Fransa', isoA3: 'FRA',
+      sinir: [[42.2, -5.0], [51.1, 8.3]],
       minZoom: 5, maxZoom: 9,
       nufusMetin: '~68 milyon (yaklaşık)',
       gelismislik: 'Çok Yüksek Gelirli Gelişmiş Ekonomi',
@@ -326,9 +378,8 @@
       son20YilGelisme: 'Hizmet ve enerji altyapısıyla istikrarlı yüksek gelir düzeyini korudu'
     },
     {
-      kod: 'GB', ad: 'İngiltere', isoA2: 'GB', isoA3: 'GBR',
-      adm0: ['United Kingdom'],
-      sinir: [[49.8, -8.5], [60.9, 2.0]],
+      kod: 'GB', ad: 'İngiltere', isoA3: 'GBR',
+      sinir: [[49.9, -8.2], [60.9, 1.8]],
       minZoom: 5, maxZoom: 9,
       nufusMetin: '~68 milyon (yaklaşık)',
       gelismislik: 'Çok Yüksek Gelirli Gelişmiş Ekonomi',
@@ -336,9 +387,8 @@
       son20YilGelisme: 'Hizmet odaklı yapısıyla yüksek gelir düzeyini korudu'
     },
     {
-      kod: 'IT', ad: 'İtalya', isoA2: 'IT', isoA3: 'ITA',
-      adm0: ['Italy'],
-      sinir: [[36.5, 6.5], [47.2, 18.7]],
+      kod: 'IT', ad: 'İtalya', isoA3: 'ITA',
+      sinir: [[36.6, 6.6], [47.1, 18.6]],
       minZoom: 5, maxZoom: 9,
       nufusMetin: '~59 milyon (yaklaşık)',
       gelismislik: 'Yüksek Gelirli Gelişmiş Ekonomi',
@@ -346,9 +396,8 @@
       son20YilGelisme: 'KOBİ ve ihracat ağırlıklı yapısıyla kademeli büyüme gösterdi'
     },
     {
-      kod: 'ES', ad: 'İspanya', isoA2: 'ES', isoA3: 'ESP',
-      adm0: ['Spain'],
-      sinir: [[35.8, -9.5], [43.9, 4.4]],
+      kod: 'ES', ad: 'İspanya', isoA3: 'ESP',
+      sinir: [[35.9, -9.4], [43.8, 4.3]],
       minZoom: 5, maxZoom: 9,
       nufusMetin: '~48 milyon (yaklaşık)',
       gelismislik: 'Yüksek Gelirli Gelişmiş Ekonomi',
@@ -356,9 +405,8 @@
       son20YilGelisme: 'Hizmet ve enerji alanlarında büyüme ve toparlanma kaydetti'
     },
     {
-      kod: 'JP', ad: 'Japonya', isoA2: 'JP', isoA3: 'JPN',
-      adm0: ['Japan'],
-      sinir: [[30.0, 129.0], [45.8, 146.0]],
+      kod: 'JP', ad: 'Japonya', isoA3: 'JPN',
+      sinir: [[30.2, 129.5], [45.6, 145.8]],
       minZoom: 4.5, maxZoom: 8.5,
       nufusMetin: '~124 milyon (yaklaşık)',
       gelismislik: 'Çok Yüksek Gelirli Gelişmiş Ekonomi',
@@ -366,9 +414,8 @@
       son20YilGelisme: 'Yüksek teknoloji ve otomasyonla yüksek gelir düzeyini sürdürdü'
     },
     {
-      kod: 'BR', ad: 'Brezilya', isoA2: 'BR', isoA3: 'BRA',
-      adm0: ['Brazil'],
-      sinir: [[-34.0, -74.0], [5.5, -34.0]],
+      kod: 'BR', ad: 'Brezilya', isoA3: 'BRA',
+      sinir: [[-33.8, -73.8], [5.3, -34.7]],
       minZoom: 3, maxZoom: 7,
       nufusMetin: '~212 milyon (yaklaşık)',
       gelismislik: 'Üst Orta Gelirli Gelişmekte Olan Ekonomi',
@@ -376,9 +423,8 @@
       son20YilGelisme: 'Emtia ve iç pazar genişlemesiyle önemli ekonomik dönüşüm yaşadı'
     },
     {
-      kod: 'CA', ad: 'Kanada', isoA2: 'CA', isoA3: 'CAN',
-      adm0: ['Canada'],
-      sinir: [[41.5, -141.0], [72.0, -52.0]],
+      kod: 'CA', ad: 'Kanada', isoA3: 'CAN',
+      sinir: [[41.7, -141.0], [70.0, -52.6]],
       minZoom: 2.5, maxZoom: 6.5,
       nufusMetin: '~41 milyon (yaklaşık)',
       gelismislik: 'Çok Yüksek Gelirli Gelişmiş Ekonomi',
@@ -392,8 +438,8 @@
     var bounds = L.latLngBounds(ulke.sinir);
     harita.setMinZoom(ulke.minZoom);
     harita.setMaxZoom(ulke.maxZoom);
-    harita.setMaxBounds(bounds.pad(0.2));
-    harita.fitBounds(bounds, { padding: [18, 18], animate: false });
+    harita.setMaxBounds(bounds.pad(0.22));
+    harita.fitBounds(bounds, { padding: [16, 16], animate: false });
     setTimeout(function () { harita.invalidateSize(); }, 40);
   }
 
@@ -408,7 +454,7 @@
         var aktifU = ulkeler.find(function (x) { return x.kod === aktifUlkeKod; });
         setTimeout(function () {
           harita.invalidateSize();
-          if (aktifU) harita.setMaxBounds(L.latLngBounds(aktifU.sinir).pad(0.2));
+          if (aktifU) harita.setMaxBounds(L.latLngBounds(aktifU.sinir).pad(0.22));
         }, 60);
       }
       window.scrollTo(0, 0);
@@ -432,19 +478,34 @@
     }
 
     ulkeOzetKutu.innerHTML =
-      '<div class="ulke-ozet-kart">' +
-        '<div class="ulke-ozet-baslik">' +
-          '<h2>' + ulke.ad + ' — Ülke Profili</h2>' +
-          '<span class="ulke-ozet-etiket">' + (ulke.kod === 'TR' ? 'İl & İlçe Haritası' : 'İl / Bölge Haritası') + '</span>' +
+      '<div class="ulke-ozet-kart' + (kartAcik ? '' : ' kapali') + '" id="ulkeOzetKart">' +
+        '<div class="ulke-ozet-ust">' +
+          '<div class="ulke-ozet-baslik-grup">' +
+            '<h2>' + ulke.ad + ' — Ülke Bilgileri</h2>' +
+            '<span class="ulke-ozet-etiket">' + (ulke.kod === 'TR' ? 'İl & İlçe Haritası' : 'İl / Eyalet Haritası') + '</span>' +
+          '</div>' +
+          '<button type="button" class="kart-ac-kapa" id="kartAcKapaBtn">' + (kartAcik ? 'Gizle' : 'Göster') + '</button>' +
         '</div>' +
-        '<div class="ulke-ozet-grid">' +
-          '<div class="ozet-hucre"><div class="ozet-baslik">Nüfus</div><div class="ozet-deger">' + nufusDegeri + '</div></div>' +
-          '<div class="ozet-hucre"><div class="ozet-baslik">Gelişmişlik Düzeyi</div><div class="ozet-deger">' + ulke.gelismislik + '</div></div>' +
-          '<div class="ozet-hucre"><div class="ozet-baslik">Temel Geçim Kaynağı</div><div class="ozet-deger">' + ulke.gecimKaynaklari + '</div></div>' +
-          '<div class="ozet-hucre"><div class="ozet-baslik">Son 20 Yılın Gelişmişlik Oranı</div><div class="ozet-deger">' + ulke.son20YilGelisme + '</div></div>' +
+        '<div class="ulke-ozet-icerik">' +
+          '<div class="ulke-ozet-grid">' +
+            '<div class="ozet-hucre"><div class="ozet-baslik">Nüfus</div><div class="ozet-deger">' + nufusDegeri + '</div></div>' +
+            '<div class="ozet-hucre"><div class="ozet-baslik">Gelişmişlik Düzeyi</div><div class="ozet-deger">' + ulke.gelismislik + '</div></div>' +
+            '<div class="ozet-hucre"><div class="ozet-baslik">Temel Geçim Kaynağı</div><div class="ozet-deger">' + ulke.gecimKaynaklari + '</div></div>' +
+            '<div class="ozet-hucre"><div class="ozet-baslik">Son 20 Yılın Gelişmişlik Oranı</div><div class="ozet-deger">' + ulke.son20YilGelisme + '</div></div>' +
+          '</div>' +
+          '<div class="ozet-not">Bilgilendirme notu: Türkiye nüfusu TÜİK 2025 verisine dayanır; diğer ülke göstergeleri genel ve yaklaşık değerlerdir.</div>' +
         '</div>' +
-        '<div class="ozet-not">Not: Türkiye nüfusu TÜİK 2025 verisine dayanır; gelişmişlik düzeyleri ve 20 yıllık değişim değerlendirmeleri bilgilendirme amaçlıdır.</div>' +
       '</div>';
+
+    var btn = document.getElementById('kartAcKapaBtn');
+    var kart = document.getElementById('ulkeOzetKart');
+    if (btn && kart) {
+      btn.addEventListener('click', function () {
+        kartAcik = !kartAcik;
+        kart.classList.toggle('kapali', !kartAcik);
+        btn.textContent = kartAcik ? 'Gizle' : 'Göster';
+      });
+    }
   }
 
   function ilYazisi(kod) {
@@ -526,62 +587,44 @@
   }
   function cevir(t) { return topojson.feature(t, t.objects[Object.keys(t.objects)[0]]); }
 
-  function bolgeAdiBul(props) {
-    if (!props) return 'Bölge';
-    return props.name || props.name_en || props.NAME || props.gn_name || props.admin || 'Bölge';
-  }
-
-  function ulkeyeEslesirMi(props, ulke) {
-    if (!props) return false;
-    var adayKodlar = [
-      props.iso_a2, props.ISO_A2, props.iso_3166_2, props.postal,
-      props.adm0_a3, props.ADM0_A3, props.iso_a3, props.ISO_A3, props.gu_a3
-    ].filter(Boolean).map(function (v) { return String(v).toUpperCase(); });
-
-    if (adayKodlar.some(function (k) {
-      return k === ulke.isoA2 || k === ulke.isoA3 || k.indexOf(ulke.isoA2 + '-') === 0;
-    })) {
-      return true;
+  function ulkeAdmin1Getir(ulke) {
+    if (ulkeSinirOnbellek[ulke.isoA3]) {
+      return Promise.resolve(ulkeSinirOnbellek[ulke.isoA3]);
     }
 
-    var adayAdlar = [
-      props.admin, props.ADMIN, props.geonunit, props.GEONUNIT,
-      props.sovereignt, props.SOVEREIGNT, props.name_0, props.NAME_0
-    ].filter(Boolean).map(function (v) { return String(v).toLowerCase(); });
-
-    return ulke.adm0.some(function (ad) {
-      var hedef = ad.toLowerCase();
-      return adayAdlar.some(function (a) { return a === hedef || a.indexOf(hedef) === 0; });
-    });
-  }
-
-  function admin1VerisiGetir() {
-    if (tumAdmin1Verisi) return Promise.resolve(tumAdmin1Verisi);
-    var kaynaklar = [
-      'https://d2ad6b4ur7yvpq.cloudfront.net/naturalearth-3.3.0/ne_110m_admin_1_states_provinces_shp.geojson',
-      'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_1_states_provinces.geojson'
+    var adayUrlListesi = [
+      'https://raw.githubusercontent.com/wmgeolab/geoBoundaries/main/releaseData/gbOpen/' + ulke.isoA3 + '/ADM1/geoBoundaries-' + ulke.isoA3 + '-ADM1_simplified.geojson',
+      'https://cdn.jsdelivr.net/gh/wmgeolab/geoBoundaries@main/releaseData/gbOpen/' + ulke.isoA3 + '/ADM1/geoBoundaries-' + ulke.isoA3 + '-ADM1_simplified.geojson',
+      'https://raw.githubusercontent.com/wmgeolab/geoBoundaries/main/releaseData/gbOpen/' + ulke.isoA3 + '/ADM1/geoBoundaries-' + ulke.isoA3 + '-ADM1.geojson'
     ];
 
-    function siraylaDene(idx) {
-      if (idx >= kaynaklar.length) return Promise.reject(new Error('Sınır kaynağına ulaşılamadı'));
-      return fetch(kaynaklar[idx])
-        .then(function (r) {
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          return r.json();
+    function siraylaYukle(idx) {
+      if (idx >= adayUrlListesi.length) {
+        return Promise.reject(new Error('Sınır verisi alınamadı'));
+      }
+      return fetch(adayUrlListesi[idx])
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
         })
         .then(function (gj) {
           if (!gj || !Array.isArray(gj.features) || gj.features.length === 0) {
-            throw new Error('Boş sınır verisi');
+            throw new Error('Boş GeoJSON');
           }
-          tumAdmin1Verisi = gj;
+          ulkeSinirOnbellek[ulke.isoA3] = gj;
           return gj;
         })
         .catch(function () {
-          return siraylaDene(idx + 1);
+          return siraylaYukle(idx + 1);
         });
     }
 
-    return siraylaDene(0);
+    return siraylaYukle(0);
+  }
+
+  function bolgeAdiCikar(props) {
+    if (!props) return 'Bölge';
+    return props.shapeName || props.name || props.NAME || props.admin1 || 'Bölge';
   }
 
   function ulkeSec(kod) {
@@ -608,25 +651,17 @@
 
     if (harita.hasLayer(trKatmanGrubu)) harita.removeLayer(trKatmanGrubu);
     secimiKaldir();
-    bilgi.textContent = ulke.ad + ' il/bölge sınırları yükleniyor...';
+    bilgi.textContent = ulke.ad + ' sınırları yükleniyor...';
 
-    admin1VerisiGetir().then(function (gj) {
+    ulkeAdmin1Getir(ulke).then(function (gj) {
       if (aktifUlkeKod !== kod) return;
-      var filtrelenmis = (gj.features || []).filter(function (f) {
-        return ulkeyeEslesirMi(f.properties, ulke);
-      });
-
-      if (filtrelenmis.length === 0) {
-        bilgi.textContent = ulke.ad + ' için il/bölge sınır verisi şu an açılamadı (profil kartı altta)';
-        return;
-      }
 
       var seciliKatman = null;
-      yabanciKatman = L.geoJSON({ type: 'FeatureCollection', features: filtrelenmis }, {
+      yabanciKatman = L.geoJSON(gj, {
         style: bolgeStil,
         bubblingMouseEvents: false,
         onEachFeature: function (f, katman) {
-          var ad = bolgeAdiBul(f.properties);
+          var ad = bolgeAdiCikar(f.properties);
           katman.bindTooltip(ad, { className: 'ilce-etiket', sticky: true });
           katman.on('click', function () {
             if (seciliKatman) seciliKatman.setStyle(bolgeStil);
@@ -638,11 +673,11 @@
         }
       }).addTo(harita);
 
-      harita.fitBounds(yabanciKatman.getBounds(), { padding: [18, 18], maxZoom: ulke.maxZoom });
-      bilgi.textContent = ulke.ad + ' (' + filtrelenmis.length + ' il/bölge) — bir bölgeye dokun';
+      harita.fitBounds(yabanciKatman.getBounds(), { padding: [16, 16], maxZoom: ulke.maxZoom });
+      bilgi.textContent = ulke.ad + ' (' + gj.features.length + ' il/eyalet) — bir bölgeye dokun';
     }).catch(function () {
       if (aktifUlkeKod !== kod) return;
-      bilgi.textContent = ulke.ad + ' haritası yüklenemedi; ülke profil bilgileri altta yer alıyor.';
+      bilgi.textContent = ulke.ad + ' haritası şu an yüklenemedi.';
     });
   }
 
@@ -691,7 +726,7 @@
   var ilSonuc = document.getElementById('ilSonuc');
   var ilceSonuc = document.getElementById('ilceSonuc');
 
-  var carkRenkler = ['#0b3d91', '#1d6fd8', '#2a9d8f', '#e9c46a', '#f4a261', '#e76f51', '#457b9d', '#3a86ff'];
+  var carkRenkler = ['#0f294a', '#1d4ed8', '#0f766e', '#b45309', '#c2410c', '#be123c', '#334155', '#2563eb'];
 
   function carkCiz(canvas, etiketler, aci) {
     var ctx = canvas.getContext('2d');
@@ -702,10 +737,10 @@
     if (!etiketler || etiketler.length === 0) {
       ctx.beginPath();
       ctx.arc(r, r, r - 6, 0, Math.PI * 2);
-      ctx.fillStyle = '#dbeafe';
+      ctx.fillStyle = '#e2e8f0';
       ctx.fill();
-      ctx.fillStyle = '#0b3d91';
-      ctx.font = 'bold 26px Helvetica, Arial, sans-serif';
+      ctx.fillStyle = '#0f294a';
+      ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('İl bekleniyor...', r, r);
@@ -724,7 +759,7 @@
       ctx.fillStyle = carkRenkler[i % carkRenkler.length];
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = etiketler.length > 35 ? 1.2 : 2.5;
+      ctx.lineWidth = etiketler.length > 35 ? 1.2 : 2.2;
       ctx.stroke();
 
       ctx.save();
@@ -733,7 +768,7 @@
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffffff';
-      ctx.font = etiketler.length > 35 ? 'bold 14px Helvetica, Arial, sans-serif' : 'bold 20px Helvetica, Arial, sans-serif';
+      ctx.font = etiketler.length > 35 ? 'bold 13.5px -apple-system, BlinkMacSystemFont, sans-serif' : 'bold 19px -apple-system, BlinkMacSystemFont, sans-serif';
       var metin = etiketler[i].ad;
       if (etiketler.length > 40 && metin.length > 10) metin = metin.slice(0, 9) + '…';
       ctx.fillText(metin, r - 18, 0);
@@ -741,10 +776,10 @@
     }
 
     ctx.beginPath();
-    ctx.arc(r, r, 24, 0, Math.PI * 2);
+    ctx.arc(r, r, 22, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ctx.strokeStyle = '#0b3d91';
+    ctx.strokeStyle = '#0f294a';
     ctx.lineWidth = 4;
     ctx.stroke();
   }
