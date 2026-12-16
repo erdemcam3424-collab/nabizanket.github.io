@@ -53,7 +53,22 @@
   .perde.acik { display: block; }
   .sayfa { display: none; }
   .sayfa.aktif { display: block; }
-  .harita-kutu { position: relative; height: calc(100vh - 64px - env(safe-area-inset-top, 0px)); height: calc(100dvh - 64px - env(safe-area-inset-top, 0px)); }
+
+  .ulke-serit {
+    display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    padding: 8px 12px; background: #144eb0; border-bottom: 1px solid rgba(255,255,255,0.18);
+    scrollbar-width: none;
+  }
+  .ulke-serit::-webkit-scrollbar { display: none; }
+  .ulke-btn {
+    flex: 0 0 auto; border: 1px solid rgba(255,255,255,0.35);
+    background: rgba(255,255,255,0.12); color: #fff;
+    padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: background 0.2s, color 0.2s;
+  }
+  .ulke-btn.aktif { background: #fff; color: #0b3d91; border-color: #fff; }
+
+  .harita-kutu { position: relative; height: calc(100vh - 114px - env(safe-area-inset-top, 0px)); height: calc(100dvh - 114px - env(safe-area-inset-top, 0px)); }
   #harita { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: #dbeafe; }
   .bilgi {
     position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
@@ -117,6 +132,7 @@
 
 <main>
   <section class="sayfa aktif" id="sayfa-harita">
+    <div class="ulke-serit" id="ulkeSerit" role="tablist" aria-label="Ülkeler"></div>
     <div class="harita-kutu">
       <div id="harita"></div>
       <div class="bilgi" id="bilgi">Harita yükleniyor...</div>
@@ -178,6 +194,7 @@
   <b>Kaynakça</b>
   <ol>
     <li>İl ve ilçe sınırları: © OpenStreetMap katkıcıları (ODbL 1.0), Topografya açık veri (topografya/veri). Sınırlar resmî değildir.</li>
+    <li>Yabancı ülke il/eyalet sınırları: Natural Earth / açık coğrafi veri kaynakları. Sınırlar resmî değildir.</li>
     <li>Nüfus: Kaynak: TÜİK, Adrese Dayalı Nüfus Kayıt Sistemi, 2025.</li>
   </ol>
   <b>Yasal Uyarı</b><br>
@@ -212,17 +229,18 @@
   });
 
   var bilgi = document.getElementById('bilgi');
+  var ulkeSerit = document.getElementById('ulkeSerit');
 
-  // Türkiye'nin yaklaşık sınır kutusu: harita bunun dışına çok kaçamaz
   var turkiyeSinir = L.latLngBounds([35.0, 25.0], [43.0, 45.5]);
+  var dunyaSinir = L.latLngBounds([-60.0, -180.0], [84.0, 180.0]);
 
   var harita = L.map('harita', {
     zoomSnap: 0.25,
     zoomControl: false,
-    minZoom: 5,
+    minZoom: 2,
     maxZoom: 12,
-    maxBounds: turkiyeSinir.pad(0.3),
-    maxBoundsViscosity: 1.0
+    maxBounds: dunyaSinir,
+    maxBoundsViscosity: 0.8
   }).setView([39, 35], 6);
   L.control.zoom({ position: 'topright' }).addTo(harita);
 
@@ -231,12 +249,33 @@
   var ilceStil = { color: '#333', weight: 1.5, fillColor: '#ffd166', fillOpacity: 0.55 };
   var ilceVurgu = { color: '#000', weight: 4, fillColor: '#ef476f', fillOpacity: 0.85 };
 
+  var bolgeStil = { color: '#1e293b', weight: 1.4, fillColor: '#38bdf8', fillOpacity: 0.5 };
+  var bolgeSeciliStil = { color: '#0f172a', weight: 3, fillColor: '#fb923c', fillOpacity: 0.78 };
+
   var nufus = {};
   var ilBilgi = {};
   var ilKatmanlari = {};
   var ilceGruplari = {};
   var seciliKod = null;
   var ilceKatmani = null;
+
+  var aktifUlkeKod = 'TR';
+  var trKatmanGrubu = L.layerGroup().addTo(harita);
+  var yabanciKatman = null;
+  var tumIlEyaletVerisi = null;
+
+  var ulkeler = [
+    { kod: 'TR', ad: 'Türkiye', isoA2: 'TR', adm0: ['Turkey', 'Türkiye'] },
+    { kod: 'US', ad: 'ABD', isoA2: 'US', adm0: ['United States of America', 'United States'] },
+    { kod: 'DE', ad: 'Almanya', isoA2: 'DE', adm0: ['Germany'] },
+    { kod: 'FR', ad: 'Fransa', isoA2: 'FR', adm0: ['France'] },
+    { kod: 'GB', ad: 'İngiltere', isoA2: 'GB', adm0: ['United Kingdom'] },
+    { kod: 'IT', ad: 'İtalya', isoA2: 'IT', adm0: ['Italy'] },
+    { kod: 'ES', ad: 'İspanya', isoA2: 'ES', adm0: ['Spain'] },
+    { kod: 'JP', ad: 'Japonya', isoA2: 'JP', adm0: ['Japan'] },
+    { kod: 'BR', ad: 'Brezilya', isoA2: 'BR', adm0: ['Brazil'] },
+    { kod: 'CA', ad: 'Kanada', isoA2: 'CA', adm0: ['Canada'] }
+  ];
 
   function sayiYaz(n) { return Number(n).toLocaleString('tr-TR'); }
 
@@ -281,11 +320,15 @@
     }).addTo(harita);
   }
 
-  // Haritanın boş yerine dokununca seçimi kaldır
   harita.on('click', function () {
-    secimiKaldir();
-    bilgi.textContent = 'Bir ile dokun';
-    harita.fitBounds(turkiyeSinir);
+    if (aktifUlkeKod === 'TR') {
+      secimiKaldir();
+      bilgi.textContent = 'Bir ile dokun';
+      harita.fitBounds(turkiyeSinir);
+    } else {
+      var u = ulkeler.find(function (x) { return x.kod === aktifUlkeKod; });
+      bilgi.textContent = (u ? u.ad : '') + ' — bir il/bölgeye dokun';
+    }
   });
 
   function illeriCiz(veri) {
@@ -298,9 +341,13 @@
         ilKatmanlari[kod] = il;
         il.on('click', function () { ilSec(kod); });
       }
-    }).addTo(harita);
-    harita.fitBounds(katman.getBounds());
-    bilgi.textContent = 'Bir ile dokun';
+    });
+    trKatmanGrubu.clearLayers();
+    trKatmanGrubu.addLayer(katman);
+    if (aktifUlkeKod === 'TR') {
+      harita.fitBounds(katman.getBounds());
+      bilgi.textContent = 'Bir ile dokun';
+    }
   }
 
   function getir(yol) {
@@ -310,6 +357,110 @@
     });
   }
   function cevir(t) { return topojson.feature(t, t.objects[Object.keys(t.objects)[0]]); }
+
+  function bolgeAdiBul(props) {
+    if (!props) return 'Bölge';
+    return props.name || props.name_en || props.NAME || props.admin || 'Bölge';
+  }
+
+  function ulkeyeEslesirMi(props, ulke) {
+    if (!props) return false;
+    var iso = (props.iso_a2 || props.ISO_A2 || props.postal || '').toString().toUpperCase();
+    if (iso === ulke.isoA2) return true;
+    var adminAd = (props.admin || props.ADMIN || props.geonunit || '').toString();
+    return ulke.adm0.some(function (ad) { return ad.toLowerCase() === adminAd.toLowerCase(); });
+  }
+
+  function ilEyaletVerisiGetir() {
+    if (tumIlEyaletVerisi) return Promise.resolve(tumIlEyaletVerisi);
+    return fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
+      .then(function (r) {
+        if (!r.ok) throw new Error('Dünya sınır verisi alınamadı');
+        return r.json();
+      })
+      .then(function () {
+        return fetch('https://d2ad6b4ur7yvpq.cloudfront.net/naturalearth-3.3.0/ne_110m_admin_1_states_provinces_shp.geojson');
+      })
+      .then(function (r) {
+        if (!r.ok) throw new Error('İl/eyalet sınır verisi alınamadı');
+        return r.json();
+      })
+      .then(function (gj) {
+        tumIlEyaletVerisi = gj;
+        return gj;
+      });
+  }
+
+  function ulkeSec(kod) {
+    aktifUlkeKod = kod;
+    ulkeSerit.querySelectorAll('.ulke-btn').forEach(function (btn) {
+      btn.classList.toggle('aktif', btn.dataset.ulke === kod);
+    });
+
+    if (yabanciKatman) {
+      harita.removeLayer(yabanciKatman);
+      yabanciKatman = null;
+    }
+
+    if (kod === 'TR') {
+      if (!harita.hasLayer(trKatmanGrubu)) harita.addLayer(trKatmanGrubu);
+      secimiKaldir();
+      harita.fitBounds(turkiyeSinir);
+      bilgi.textContent = 'Bir ile dokun';
+      return;
+    }
+
+    if (harita.hasLayer(trKatmanGrubu)) harita.removeLayer(trKatmanGrubu);
+    secimiKaldir();
+
+    var ulke = ulkeler.find(function (x) { return x.kod === kod; });
+    bilgi.textContent = ulke.ad + ' il/bölge sınırları yükleniyor...';
+
+    ilEyaletVerisiGetir().then(function (gj) {
+      if (aktifUlkeKod !== kod) return;
+      var filtrelenmis = (gj.features || []).filter(function (f) {
+        return ulkeyeEslesirMi(f.properties, ulke);
+      });
+
+      if (filtrelenmis.length === 0) {
+        bilgi.textContent = ulke.ad + ' için il/eyalet sınır verisi bulunamadı.';
+        return;
+      }
+
+      var seciliKatman = null;
+      yabanciKatman = L.geoJSON({ type: 'FeatureCollection', features: filtrelenmis }, {
+        style: bolgeStil,
+        bubblingMouseEvents: false,
+        onEachFeature: function (f, katman) {
+          var ad = bolgeAdiBul(f.properties);
+          katman.bindTooltip(ad, { className: 'ilce-etiket', sticky: true });
+          katman.on('click', function () {
+            if (seciliKatman) seciliKatman.setStyle(bolgeStil);
+            seciliKatman = katman;
+            katman.setStyle(bolgeSeciliStil);
+            katman.bringToFront();
+            bilgi.innerHTML = ulke.ad + ' — <b>' + ad + '</b>';
+          });
+        }
+      }).addTo(harita);
+
+      harita.fitBounds(yabanciKatman.getBounds(), { padding: [24, 24] });
+      bilgi.textContent = ulke.ad + ' (' + filtrelenmis.length + ' il/bölge) — bir bölgeye dokun';
+    }).catch(function (err) {
+      if (aktifUlkeKod !== kod) return;
+      bilgi.textContent = ulke.ad + ' haritası yüklenemedi: ' + err.message;
+    });
+  }
+
+  ulkeler.forEach(function (u) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ulke-btn' + (u.kod === 'TR' ? ' aktif' : '');
+    btn.dataset.ulke = u.kod;
+    btn.textContent = u.ad;
+    btn.addEventListener('click', function () { ulkeSec(u.kod); });
+    ulkeSerit.appendChild(btn);
+  });
 
   var nufusIstegi = getir('nufus/gostergeler.json').then(function (v) {
     v.iller.forEach(function (il) {
@@ -326,7 +477,7 @@
       var kod = parseInt(f.properties.il_kodu, 10);
       (ilceGruplari[kod] = ilceGruplari[kod] || []).push(f);
     });
-    if (seciliKod !== null) ilSec(seciliKod);
+    if (seciliKod !== null && aktifUlkeKod === 'TR') ilSec(seciliKod);
   }).catch(function (e) { console.warn(e); });
 
   // --- ÇARK BÖLÜMÜ ---
