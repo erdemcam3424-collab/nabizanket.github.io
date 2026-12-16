@@ -68,13 +68,17 @@
   }
   .ulke-btn.aktif { background: #fff; color: #0b3d91; border-color: #fff; }
 
-  .harita-kutu { position: relative; height: min(72vh, 560px); min-height: 360px; }
+  .harita-kutu {
+    position: relative;
+    width: 100%;
+    height: clamp(320px, 64vh, 560px);
+  }
   #harita { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: #dbeafe; }
   .bilgi {
-    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-    background: rgba(0,0,0,0.82); color: #fff; padding: 10px 22px;
-    border-radius: 18px; font-size: 16px; z-index: 1000;
-    min-width: 240px; max-width: 85%; text-align: center; line-height: 1.5;
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.82); color: #fff; padding: 9px 18px;
+    border-radius: 16px; font-size: 15px; z-index: 1000;
+    min-width: 220px; max-width: 88%; text-align: center; line-height: 1.45;
   }
   .ilce-etiket {
     background: #fff; border: 2px solid #111; border-radius: 6px;
@@ -82,7 +86,7 @@
   }
 
   .ulke-ozet-kutu {
-    max-width: 900px; margin: 16px auto 24px; padding: 0 14px;
+    max-width: 920px; margin: 16px auto 24px; padding: 0 14px;
   }
   .ulke-ozet-kart {
     background: #fff; border-radius: 16px; padding: 18px 20px;
@@ -98,7 +102,7 @@
     padding: 4px 10px; border-radius: 999px;
   }
   .ulke-ozet-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 12px;
   }
   .ozet-hucre {
     background: #f6f9fe; border: 1px solid #e2eaf8; border-radius: 12px; padding: 12px 14px;
@@ -222,8 +226,8 @@
   <b>Kaynakça</b>
   <ol>
     <li>Türkiye il ve ilçe sınırları: © OpenStreetMap katkıcıları (ODbL 1.0), Topografya açık veri (topografya/veri). Sınırlar resmî değildir.</li>
-    <li>Yabancı ülke il/eyalet sınırları: Natural Earth / açık coğrafi veri kaynakları. Sınırlar resmî değildir.</li>
-    <li>Türkiye nüfusu: TÜİK, Adrese Dayalı Nüfus Kayıt Sistemi, 2025. Diğer ülke göstergeleri bilgilendirme ve karşılaştırma amaçlı derlenmiş genel verilerdir.</li>
+    <li>Yabancı ülke il/eyalet sınırları: Açık coğrafi veri kaynakları (Natural Earth / GeoBoundaries). Sınırlar resmî değildir.</li>
+    <li>Türkiye nüfusu: TÜİK, Adrese Dayalı Nüfus Kayıt Sistemi, 2025. Diğer ülke göstergeleri bilgilendirme amaçlı genel verilerdir.</li>
   </ol>
   <b>Yasal Uyarı</b><br>
   © 2026 Nabız Anket. Tüm hakları saklıdır. Haritadaki sınırlar resmî değildir, nüfus ve gelişmişlik göstergeleri yaklaşıktır ve bilgilendirme amaçlıdır.
@@ -244,33 +248,20 @@
   menuDugme.addEventListener('click', function () { menuToggle(!yan.classList.contains('acik')); });
   perde.addEventListener('click', function () { menuToggle(false); });
 
-  yan.querySelectorAll('button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      yan.querySelectorAll('button').forEach(function (x) { x.classList.remove('aktif'); });
-      b.classList.add('aktif');
-      document.querySelectorAll('.sayfa').forEach(function (s) { s.classList.remove('aktif'); });
-      document.getElementById('sayfa-' + b.dataset.sayfa).classList.add('aktif');
-      menuToggle(false);
-      if (b.dataset.sayfa === 'harita') { setTimeout(function () { harita.invalidateSize(); }, 50); }
-      window.scrollTo(0, 0);
-    });
-  });
-
   var bilgi = document.getElementById('bilgi');
   var ulkeSerit = document.getElementById('ulkeSerit');
   var ulkeOzetKutu = document.getElementById('ulkeOzetKutu');
 
-  var turkiyeSinir = L.latLngBounds([35.0, 25.0], [43.0, 45.5]);
-  var dunyaSinir = L.latLngBounds([-60.0, -180.0], [84.0, 180.0]);
+  var turkiyeSinir = L.latLngBounds([35.5, 25.5], [42.5, 45.0]);
 
   var harita = L.map('harita', {
     zoomSnap: 0.25,
     zoomControl: false,
-    minZoom: 2,
-    maxZoom: 12,
-    maxBounds: dunyaSinir,
-    maxBoundsViscosity: 0.8
-  }).setView([39, 35], 6);
+    minZoom: 5,
+    maxZoom: 9,
+    maxBounds: turkiyeSinir.pad(0.25),
+    maxBoundsViscosity: 1.0
+  }).setView([39, 35], 5.5);
   L.control.zoom({ position: 'topright' }).addTo(harita);
 
   var ilStil = { color: '#222', weight: 1.5, fillColor: '#4f9cf5', fillOpacity: 0.55 };
@@ -291,91 +282,144 @@
   var aktifUlkeKod = 'TR';
   var trKatmanGrubu = L.layerGroup().addTo(harita);
   var yabanciKatman = null;
-  var tumIlEyaletVerisi = null;
-  var ulkePoligonVerisi = null;
+  var tumAdmin1Verisi = null;
 
   var ulkeler = [
     {
       kod: 'TR', ad: 'Türkiye', isoA2: 'TR', isoA3: 'TUR',
       adm0: ['Turkey', 'Türkiye'],
+      sinir: [[35.5, 25.5], [42.5, 45.0]],
+      minZoom: 5, maxZoom: 9,
       nufusMetin: 'TÜİK 2025 verisi yükleniyor...',
       gelismislik: 'Yüksek Orta Gelirli / Gelişmekte Olan Ekonomi',
       gecimKaynaklari: 'Hizmetler, sanayi, ticaret, inşaat ve tarım',
-      son20YilGelisme: 'Kişi başı gelir ve altyapı kapasitesinde belirgin artış (yaklaşık %65–85 bandında genel gelişim ivmesi)'
+      son20YilGelisme: 'Kişi başı gelir ve altyapı kapasitesinde belirgin artış'
     },
     {
       kod: 'US', ad: 'ABD', isoA2: 'US', isoA3: 'USA',
       adm0: ['United States of America', 'United States'],
+      sinir: [[24.0, -126.0], [50.0, -66.0]],
+      minZoom: 3, maxZoom: 7,
       nufusMetin: '~336 milyon (yaklaşık)',
       gelismislik: 'Çok Yüksek Gelirli Gelişmiş Ekonomi',
-      gecimKaynaklari: 'Finans, teknoloji, ileri hizmetler, enerji ve sanayi',
-      son20YilGelisme: 'Dijital ekonomi ve Ar-Ge liderliğiyle yüksek gelir düzeyini korudu (~%35–45 reel büyüme bandı)'
+      gecimKaynaklari: 'Teknoloji, finans, ileri hizmetler, enerji ve sanayi',
+      son20YilGelisme: 'Dijital ekonomi ve Ar-Ge ile yüksek gelir düzeyini korudu'
     },
     {
       kod: 'DE', ad: 'Almanya', isoA2: 'DE', isoA3: 'DEU',
       adm0: ['Germany'],
+      sinir: [[47.0, 5.5], [55.2, 15.2]],
+      minZoom: 5, maxZoom: 9,
       nufusMetin: '~84 milyon (yaklaşık)',
       gelismislik: 'Çok Yüksek Gelirli Gelişmiş Ekonomi',
-      gecimKaynaklari: 'İmalat sanayi, otomotiv, makine/kimya ihracatı ve hizmetler',
-      son20YilGelisme: 'İhracat ve yeşil dönüşüm yatırımlarıyla yüksek refah seviyesini sürdürdü (~%25–35 reel büyüme bandı)'
+      gecimKaynaklari: 'İmalat sanayi, otomotiv, makine/kimya ve hizmetler',
+      son20YilGelisme: 'İhracat ve sanayi altyapısıyla yüksek refah seviyesini sürdürdü'
     },
     {
       kod: 'FR', ad: 'Fransa', isoA2: 'FR', isoA3: 'FRA',
       adm0: ['France'],
+      sinir: [[42.0, -5.2], [51.2, 8.5]],
+      minZoom: 5, maxZoom: 9,
       nufusMetin: '~68 milyon (yaklaşık)',
       gelismislik: 'Çok Yüksek Gelirli Gelişmiş Ekonomi',
       gecimKaynaklari: 'Hizmetler, havacılık/lüks sanayi, turizm ve tarım',
-      son20YilGelisme: 'Hizmet ve enerji altyapısıyla istikrarlı yüksek gelir düzeyini korudu (~%20–30 reel büyüme bandı)'
+      son20YilGelisme: 'Hizmet ve enerji altyapısıyla istikrarlı yüksek gelir düzeyini korudu'
     },
     {
       kod: 'GB', ad: 'İngiltere', isoA2: 'GB', isoA3: 'GBR',
       adm0: ['United Kingdom'],
+      sinir: [[49.8, -8.5], [60.9, 2.0]],
+      minZoom: 5, maxZoom: 9,
       nufusMetin: '~68 milyon (yaklaşık)',
       gelismislik: 'Çok Yüksek Gelirli Gelişmiş Ekonomi',
-      gecimKaynaklari: 'Finansal hizmetler, yaratıcı/teknoloji sektörleri ve ticaret',
-      son20YilGelisme: 'Hizmet odaklı yapısıyla yüksek gelir düzeyini korudu (~%20–35 reel büyüme bandı)'
+      gecimKaynaklari: 'Finansal hizmetler, teknoloji/yaratıcı sektörler ve ticaret',
+      son20YilGelisme: 'Hizmet odaklı yapısıyla yüksek gelir düzeyini korudu'
     },
     {
       kod: 'IT', ad: 'İtalya', isoA2: 'IT', isoA3: 'ITA',
       adm0: ['Italy'],
+      sinir: [[36.5, 6.5], [47.2, 18.7]],
+      minZoom: 5, maxZoom: 9,
       nufusMetin: '~59 milyon (yaklaşık)',
       gelismislik: 'Yüksek Gelirli Gelişmiş Ekonomi',
       gecimKaynaklari: 'İmalat, moda/tasarım, makine, turizm ve gıda',
-      son20YilGelisme: 'KOBİ ve ihracat ağırlıklı yapısıyla kademeli büyüme gösterdi (~%5–15 reel büyüme bandı)'
+      son20YilGelisme: 'KOBİ ve ihracat ağırlıklı yapısıyla kademeli büyüme gösterdi'
     },
     {
       kod: 'ES', ad: 'İspanya', isoA2: 'ES', isoA3: 'ESP',
       adm0: ['Spain'],
+      sinir: [[35.8, -9.5], [43.9, 4.4]],
+      minZoom: 5, maxZoom: 9,
       nufusMetin: '~48 milyon (yaklaşık)',
       gelismislik: 'Yüksek Gelirli Gelişmiş Ekonomi',
       gecimKaynaklari: 'Turizm, hizmetler, otomotiv/sanayi ve tarım',
-      son20YilGelisme: 'Hizmet ve yenilenebilir enerji alanlarında toparlanma ve büyüme kaydetti (~%15–25 reel büyüme bandı)'
+      son20YilGelisme: 'Hizmet ve enerji alanlarında büyüme ve toparlanma kaydetti'
     },
     {
       kod: 'JP', ad: 'Japonya', isoA2: 'JP', isoA3: 'JPN',
       adm0: ['Japan'],
+      sinir: [[30.0, 129.0], [45.8, 146.0]],
+      minZoom: 4.5, maxZoom: 8.5,
       nufusMetin: '~124 milyon (yaklaşık)',
       gelismislik: 'Çok Yüksek Gelirli Gelişmiş Ekonomi',
       gecimKaynaklari: 'İleri teknoloji, otomotiv, robotik/elektronik ve hizmetler',
-      son20YilGelisme: 'Yaşlanan nüfusa rağmen yüksek teknoloji ve otomasyonla yüksek gelir düzeyini sürdürdü (~%15–25 reel büyüme bandı)'
+      son20YilGelisme: 'Yüksek teknoloji ve otomasyonla yüksek gelir düzeyini sürdürdü'
     },
     {
       kod: 'BR', ad: 'Brezilya', isoA2: 'BR', isoA3: 'BRA',
       adm0: ['Brazil'],
+      sinir: [[-34.0, -74.0], [5.5, -34.0]],
+      minZoom: 3, maxZoom: 7,
       nufusMetin: '~212 milyon (yaklaşık)',
       gelismislik: 'Üst Orta Gelirli Gelişmekte Olan Ekonomi',
       gecimKaynaklari: 'Tarım/hayvancılık, madencilik, enerji ve hizmetler',
-      son20YilGelisme: 'Emtia ve iç pazar genişlemesiyle önemli sosyal ve ekonomik dönüşüm yaşadı (~%40–60 reel büyüme bandı)'
+      son20YilGelisme: 'Emtia ve iç pazar genişlemesiyle önemli ekonomik dönüşüm yaşadı'
     },
     {
       kod: 'CA', ad: 'Kanada', isoA2: 'CA', isoA3: 'CAN',
       adm0: ['Canada'],
+      sinir: [[41.5, -141.0], [72.0, -52.0]],
+      minZoom: 2.5, maxZoom: 6.5,
       nufusMetin: '~41 milyon (yaklaşık)',
       gelismislik: 'Çok Yüksek Gelirli Gelişmiş Ekonomi',
       gecimKaynaklari: 'Doğal kaynaklar, enerji, madencilik, finans ve hizmetler',
-      son20YilGelisme: 'Kaynak ihracatı ve hizmet sektörleriyle yüksek gelir düzeyini korudu (~%30–40 reel büyüme bandı)'
+      son20YilGelisme: 'Kaynak ihracatı ve hizmet sektörleriyle yüksek gelir düzeyini korudu'
     }
   ];
+
+  function haritaOlceginiAyarla(ulke) {
+    if (!ulke) return;
+    var bounds = L.latLngBounds(ulke.sinir);
+    harita.setMinZoom(ulke.minZoom);
+    harita.setMaxZoom(ulke.maxZoom);
+    harita.setMaxBounds(bounds.pad(0.2));
+    harita.fitBounds(bounds, { padding: [18, 18], animate: false });
+    setTimeout(function () { harita.invalidateSize(); }, 40);
+  }
+
+  yan.querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      yan.querySelectorAll('button').forEach(function (x) { x.classList.remove('aktif'); });
+      b.classList.add('aktif');
+      document.querySelectorAll('.sayfa').forEach(function (s) { s.classList.remove('aktif'); });
+      document.getElementById('sayfa-' + b.dataset.sayfa).classList.add('aktif');
+      menuToggle(false);
+      if (b.dataset.sayfa === 'harita') {
+        var aktifU = ulkeler.find(function (x) { return x.kod === aktifUlkeKod; });
+        setTimeout(function () {
+          harita.invalidateSize();
+          if (aktifU) harita.setMaxBounds(L.latLngBounds(aktifU.sinir).pad(0.2));
+        }, 60);
+      }
+      window.scrollTo(0, 0);
+    });
+  });
+
+  window.addEventListener('resize', function () {
+    if (document.getElementById('sayfa-harita').classList.contains('aktif')) {
+      setTimeout(function () { harita.invalidateSize(); }, 80);
+    }
+  });
 
   function sayiYaz(n) { return Number(n).toLocaleString('tr-TR'); }
 
@@ -399,7 +443,7 @@
           '<div class="ozet-hucre"><div class="ozet-baslik">Temel Geçim Kaynağı</div><div class="ozet-deger">' + ulke.gecimKaynaklari + '</div></div>' +
           '<div class="ozet-hucre"><div class="ozet-baslik">Son 20 Yılın Gelişmişlik Oranı</div><div class="ozet-deger">' + ulke.son20YilGelisme + '</div></div>' +
         '</div>' +
-        '<div class="ozet-not">Not: Türkiye nüfusu TÜİK 2025 verisine dayanır; gelişmişlik düzeyleri ve 20 yıllık değişim aralıkları bilgilendirme amaçlı genel değerlendirmelerdir.</div>' +
+        '<div class="ozet-not">Not: Türkiye nüfusu TÜİK 2025 verisine dayanır; gelişmişlik düzeyleri ve 20 yıllık değişim değerlendirmeleri bilgilendirme amaçlıdır.</div>' +
       '</div>';
   }
 
@@ -422,7 +466,7 @@
     seciliKod = kod;
     var il = ilKatmanlari[kod];
     il.setStyle(ilSeciliStil);
-    harita.fitBounds(il.getBounds(), { padding: [30, 30] });
+    harita.fitBounds(il.getBounds(), { padding: [24, 24] });
     bilgi.innerHTML = ilYazisi(kod);
 
     if (!ilceGruplari[kod]) return;
@@ -445,13 +489,13 @@
   }
 
   harita.on('click', function () {
+    var aktifU = ulkeler.find(function (x) { return x.kod === aktifUlkeKod; });
     if (aktifUlkeKod === 'TR') {
       secimiKaldir();
       bilgi.textContent = 'Bir ile dokun';
-      harita.fitBounds(turkiyeSinir);
+      if (aktifU) haritaOlceginiAyarla(aktifU);
     } else {
-      var u = ulkeler.find(function (x) { return x.kod === aktifUlkeKod; });
-      bilgi.textContent = (u ? u.ad : '') + ' — bir il/bölgeye dokun';
+      bilgi.textContent = (aktifU ? aktifU.ad : '') + ' — bir il/bölgeye dokun';
     }
   });
 
@@ -469,7 +513,7 @@
     trKatmanGrubu.clearLayers();
     trKatmanGrubu.addLayer(katman);
     if (aktifUlkeKod === 'TR') {
-      harita.fitBounds(katman.getBounds());
+      haritaOlceginiAyarla(ulkeler[0]);
       bilgi.textContent = 'Bir ile dokun';
     }
   }
@@ -511,15 +555,15 @@
     });
   }
 
-  function ilEyaletVerisiGetir() {
-    if (tumIlEyaletVerisi) return Promise.resolve(tumIlEyaletVerisi);
+  function admin1VerisiGetir() {
+    if (tumAdmin1Verisi) return Promise.resolve(tumAdmin1Verisi);
     var kaynaklar = [
-      'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_1_states_provinces.geojson',
-      'https://d2ad6b4ur7yvpq.cloudfront.net/naturalearth-3.3.0/ne_110m_admin_1_states_provinces_shp.geojson'
+      'https://d2ad6b4ur7yvpq.cloudfront.net/naturalearth-3.3.0/ne_110m_admin_1_states_provinces_shp.geojson',
+      'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_1_states_provinces.geojson'
     ];
 
     function siraylaDene(idx) {
-      if (idx >= kaynaklar.length) return Promise.reject(new Error('İl/eyalet sınır kaynağına erişilemedi'));
+      if (idx >= kaynaklar.length) return Promise.reject(new Error('Sınır kaynağına ulaşılamadı'));
       return fetch(kaynaklar[idx])
         .then(function (r) {
           if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -529,7 +573,7 @@
           if (!gj || !Array.isArray(gj.features) || gj.features.length === 0) {
             throw new Error('Boş sınır verisi');
           }
-          tumIlEyaletVerisi = gj;
+          tumAdmin1Verisi = gj;
           return gj;
         })
         .catch(function () {
@@ -540,34 +584,6 @@
     return siraylaDene(0);
   }
 
-  function ulkePoligonuGetir(ulke) {
-    if (ulkePoligonVerisi) {
-      return Promise.resolve(eslesenUlkeOzellikleri(ulkePoligonVerisi, ulke));
-    }
-    return fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json')
-      .then(function (r) {
-        if (!r.ok) throw new Error('Ülke sınır verisi alınamadı');
-        return r.json();
-      })
-      .then(function (topo) {
-        var gj = cevir(topo);
-        ulkePoligonVerisi = gj;
-        return eslesenUlkeOzellikleri(gj, ulke);
-      });
-  }
-
-  function eslesenUlkeOzellikleri(gj, ulke) {
-    return (gj.features || []).filter(function (f) {
-      var p = f.properties || {};
-      var ad = String(p.name || p.NAME || p.admin || '').toLowerCase();
-      var isoA3 = String(p.iso_a3 || p.ISO_A3 || '').toUpperCase();
-      if (isoA3 === ulke.isoA3) return true;
-      return ulke.adm0.some(function (hedef) {
-        return ad === hedef.toLowerCase();
-      });
-    });
-  }
-
   function ulkeSec(kod) {
     aktifUlkeKod = kod;
     ulkeSerit.querySelectorAll('.ulke-btn').forEach(function (btn) {
@@ -576,6 +592,7 @@
 
     var ulke = ulkeler.find(function (x) { return x.kod === kod; });
     ulkeOzetiniGuncelle(ulke);
+    haritaOlceginiAyarla(ulke);
 
     if (yabanciKatman) {
       harita.removeLayer(yabanciKatman);
@@ -585,7 +602,6 @@
     if (kod === 'TR') {
       if (!harita.hasLayer(trKatmanGrubu)) harita.addLayer(trKatmanGrubu);
       secimiKaldir();
-      harita.fitBounds(turkiyeSinir);
       bilgi.textContent = 'Bir ile dokun';
       return;
     }
@@ -594,51 +610,39 @@
     secimiKaldir();
     bilgi.textContent = ulke.ad + ' il/bölge sınırları yükleniyor...';
 
-    ilEyaletVerisiGetir().then(function (gj) {
+    admin1VerisiGetir().then(function (gj) {
       if (aktifUlkeKod !== kod) return;
       var filtrelenmis = (gj.features || []).filter(function (f) {
         return ulkeyeEslesirMi(f.properties, ulke);
       });
 
-      if (filtrelenmis.length > 0) {
-        var seciliKatman = null;
-        yabanciKatman = L.geoJSON({ type: 'FeatureCollection', features: filtrelenmis }, {
-          style: bolgeStil,
-          bubblingMouseEvents: false,
-          onEachFeature: function (f, katman) {
-            var ad = bolgeAdiBul(f.properties);
-            katman.bindTooltip(ad, { className: 'ilce-etiket', sticky: true });
-            katman.on('click', function () {
-              if (seciliKatman) seciliKatman.setStyle(bolgeStil);
-              seciliKatman = katman;
-              katman.setStyle(bolgeSeciliStil);
-              katman.bringToFront();
-              bilgi.innerHTML = ulke.ad + ' — <b>' + ad + '</b>';
-            });
-          }
-        }).addTo(harita);
-
-        harita.fitBounds(yabanciKatman.getBounds(), { padding: [24, 24] });
-        bilgi.textContent = ulke.ad + ' (' + filtrelenmis.length + ' il/bölge) — bir bölgeye dokun';
+      if (filtrelenmis.length === 0) {
+        bilgi.textContent = ulke.ad + ' için il/bölge sınır verisi şu an açılamadı (profil kartı altta)';
         return;
       }
 
-      return ulkePoligonuGetir(ulke).then(function (ulkeOzellikleri) {
-        if (aktifUlkeKod !== kod) return;
-        if (!ulkeOzellikleri || ulkeOzellikleri.length === 0) {
-          bilgi.textContent = ulke.ad + ' için sınır verisi bulunamadı.';
-          return;
+      var seciliKatman = null;
+      yabanciKatman = L.geoJSON({ type: 'FeatureCollection', features: filtrelenmis }, {
+        style: bolgeStil,
+        bubblingMouseEvents: false,
+        onEachFeature: function (f, katman) {
+          var ad = bolgeAdiBul(f.properties);
+          katman.bindTooltip(ad, { className: 'ilce-etiket', sticky: true });
+          katman.on('click', function () {
+            if (seciliKatman) seciliKatman.setStyle(bolgeStil);
+            seciliKatman = katman;
+            katman.setStyle(bolgeSeciliStil);
+            katman.bringToFront();
+            bilgi.innerHTML = ulke.ad + ' — <b>' + ad + '</b>';
+          });
         }
-        yabanciKatman = L.geoJSON({ type: 'FeatureCollection', features: ulkeOzellikleri }, {
-          style: bolgeStil,
-          bubblingMouseEvents: false
-        }).addTo(harita);
-        harita.fitBounds(yabanciKatman.getBounds(), { padding: [24, 24] });
-        bilgi.textContent = ulke.ad + ' — ülke sınırı (detay il/bölge verisi bulunamadı)';
-      });
-    }).catch(function (err) {
+      }).addTo(harita);
+
+      harita.fitBounds(yabanciKatman.getBounds(), { padding: [18, 18], maxZoom: ulke.maxZoom });
+      bilgi.textContent = ulke.ad + ' (' + filtrelenmis.length + ' il/bölge) — bir bölgeye dokun';
+    }).catch(function () {
       if (aktifUlkeKod !== kod) return;
-      bilgi.textContent = ulke.ad + ' haritası yüklenemedi: ' + err.message;
+      bilgi.textContent = ulke.ad + ' haritası yüklenemedi; ülke profil bilgileri altta yer alıyor.';
     });
   }
 
