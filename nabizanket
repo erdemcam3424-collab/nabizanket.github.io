@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nabız Anket</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; font-family: Helvetica, Arial, sans-serif; background: #eef3fb; }
+  .ust {
+    position: sticky; top: 0; z-index: 3000;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 64px;
+    padding: calc(env(safe-area-inset-top, 0px) + 14px) 64px 14px 64px;
+    background: #0b3d91; color: #fff;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+  }
+  .ust h1 { margin: 0; font-size: clamp(20px, 5vw, 26px); line-height: 1.2; text-align: center; }
+  .menu-dugme {
+    position: absolute; right: 12px;
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    width: 44px; height: 44px; border: none; background: transparent;
+    cursor: pointer; padding: 0;
+  }
+  .menu-dugme span {
+    position: absolute; left: 50%; width: 6px; height: 6px; margin-left: -3px;
+    background: #fff; border-radius: 3px;
+    transition: transform 0.5s ease, width 0.5s ease, height 0.5s ease, margin 0.5s ease, top 0.5s ease, opacity 0.3s;
+  }
+  .menu-dugme span:nth-child(1) { top: 12px; }
+  .menu-dugme span:nth-child(2) { top: 19px; }
+  .menu-dugme span:nth-child(3) { top: 26px; }
+  .menu-dugme.acik { transform: rotate(360deg); transition: transform 0.5s ease; }
+  .menu-dugme.acik span:nth-child(1) { top: 19px; width: 22px; margin-left: -11px; transform: rotate(45deg); }
+  .menu-dugme.acik span:nth-child(2) { opacity: 0; }
+  .menu-dugme.acik span:nth-child(3) { top: 19px; width: 22px; margin-left: -11px; transform: rotate(-45deg); }
+  .yan {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(280px, 80vw);
+    background: #fff; z-index: 4000;
+    padding: calc(env(safe-area-inset-top, 0px) + 70px) 0 20px 0;
+    transform: translateX(100%); transition: transform 0.35s ease;
+    box-shadow: -6px 0 20px rgba(0,0,0,0.3);
+  }
+  .yan.acik { transform: translateX(0); }
+  .yan button {
+    display: block; width: 100%; text-align: left; padding: 16px 24px;
+    font-size: 18px; border: none; background: none; cursor: pointer;
+    border-bottom: 1px solid #e3e9f4; color: #0b3d91;
+  }
+  .yan button.aktif { background: #e8f0fe; font-weight: bold; }
+  .perde { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 3500; display: none; }
+  .perde.acik { display: block; }
+  .sayfa { display: none; }
+  .sayfa.aktif { display: block; }
+  .harita-kutu { position: relative; height: calc(100vh - 64px - env(safe-area-inset-top, 0px)); height: calc(100dvh - 64px - env(safe-area-inset-top, 0px)); }
+  #harita { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: #dbeafe; }
+  .bilgi {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.8); color: #fff; padding: 10px 22px;
+    border-radius: 18px; font-size: 17px; z-index: 1000;
+    min-width: 240px; max-width: 80%; text-align: center; line-height: 1.5;
+  }
+  .ilce-etiket {
+    background: #fff; border: 2px solid #111; border-radius: 6px;
+    font-weight: bold; font-size: 15px; padding
